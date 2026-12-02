@@ -52,9 +52,9 @@ jobs:
             name=ghcr.io/${{ github.repository }}
           tags: |
             # runner-image:trixie
-            type=raw,pattern=${{ matrix.base }},priority=1000
+            type=raw,value=${{ matrix.base }},priority=1000
             # runner-image:trixie-20261202
-            type=raw,pattern=${{ matrix.base }}-{{date 'YYYYMMDD'}},priority=500
+            type=raw,value=${{ matrix.base }}-{{date 'YYYYMMDD'}},priority=500
             # minimal (short sha) runner-image:short-sha
             type=sha,priority=1
           labels: |
