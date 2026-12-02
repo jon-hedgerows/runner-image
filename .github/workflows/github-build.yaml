@@ -16,7 +16,7 @@ jobs:
     strategy:
       matrix:
         # Build for multiple base images
-        base: [trixie]
+        base: [trixie, bookworm]
 
     env:
       BASE_IMAGE_TAG: ${{ matrix.base }}
