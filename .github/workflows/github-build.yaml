@@ -1,0 +1,79 @@
+name: github-build-and-upload
+
+on:
+  # Trigger the action manually from the UI
+  workflow_dispatch:
+  # Trigger the action when any tag is pushed
+  push:
+    tags:
+      - "**"
+
+jobs:
+  build-and-push:
+    name: Build Docker Images
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        # Build for multiple base images
+        base: [trixie]
+
+    env:
+      BASE_IMAGE_TAG: ${{ matrix.base }}
+
+    permissions:
+      contents: read
+      packages: write
+      attestations: write
+      id-token: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Log in to ghcr.io
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Extract metadata (tags, labels) for Docker
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: |
+            name=ghcr.io/${{ github.repository }}
+          tags: |
+            # runner-image:trixie
+            type=raw,pattern=${{ matrix.base }},priority=1000
+            # runner-image:trixie-20261202
+            type=raw,pattern=${{ matrix.base }}-{{date 'YYYYMMDD'}},priority=500
+            # minimal (short sha) runner-image:short-sha
+            type=sha,priority=1
+          labels: |
+            org.opencontainers.image.description="Gitea runner image based on ${{ matrix.base }}."
+
+      - name: Build and push Docker image
+        id: push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          platforms: linux/amd64,linux/arm64
+
+      # attestation only works for public repositories
+      - name: Generate artifact attestation
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ghcr.io/${{ github.repository }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
