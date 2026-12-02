@@ -40,6 +40,8 @@ RUN echo 'Acquire::Retries "3";' > /etc/apt/apt.conf.d/80-retries \
     ca-certificates \
     curl \
     gawk \
+    git \
+    git-lfs \
     gnupg-agent \
     iproute2 \
     iputils-ping \
@@ -62,7 +64,6 @@ RUN echo 'Acquire::Retries "3";' > /etc/apt/apt.conf.d/80-retries \
     python3-venv \
     rsync \
     shellcheck \
-    software-properties-common \
     sqlite3 \
     ssh \
     sshpass \
@@ -75,12 +76,9 @@ RUN echo 'Acquire::Retries "3";' > /etc/apt/apt.conf.d/80-retries \
     zip \
     zstd \
     && . /etc/os-release \
-    && add-apt-repository -y -n ppa:git-core/ppa \
     && install -m 0755 -d /etc/apt/keyrings \
-    && curl -fsSL https://packagecloud.io/github/git-lfs/gpgkey -o /etc/apt/keyrings/git-lfs.asc \
-    && echo "deb [signed-by=/etc/apt/keyrings/git-lfs.asc] https://packagecloud.io/github/git-lfs/debian/ ${VERSION_CODENAME} main" > /etc/apt/sources.list.d/git-lfs.list \
-    && curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc \
-    && echo "deb [arch=${TARGETARCH} signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian ${VERSION_CODENAME} stable" > /etc/apt/sources.list.d/docker.list \
+    && curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc && chmod a+r /etc/apt/keyrings/docker.asc \
+    && printf "Types: deb\nURIs: https://download.docker.com/linux/debian\nSuites: $(. /etc/os-release && echo $VERSION_CODENAME)\nComponents: stable\nArchitectures: $(dpkg --print-architecture)\nSigned-By: /etc/apt/keyrings/docker.asc\n" > /etc/apt/sources.list.d/docker.sources \
     && apt-get update \
     && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends \
@@ -89,10 +87,7 @@ RUN echo 'Acquire::Retries "3";' > /etc/apt/apt.conf.d/80-retries \
     docker-ce \
     docker-ce-cli \
     docker-compose-plugin \
-    git \
-    git-lfs \
-    && rm -rf /var/lib/apt/lists/* /etc/apt/sources.list.d/{git-core-*,git-lfs.list,docker.list} /etc/apt/trusted.gpg.d/git-core-* \
-    /etc/apt/keyrings/{git-lfs,docker}.asc \
+    && rm -rf /var/lib/apt/lists/* /etc/apt/sources.list.d/docker.sources /etc/apt/keyrings/docker.asc \
     && git config --system --add safe.directory '*' \
     && { [[ "${BASE_IMAGE_TAG}" == 22.04 ]] || printf '[global]\nbreak-system-packages = true\n' > /etc/pip.conf; } \
     && pipx install yamllint \
